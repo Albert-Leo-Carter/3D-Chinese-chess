@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>中国象棋 · 3D 双人对战</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/rules.js"></script>
+  <script defer src="assets/generals.js"></script>
+  <script defer src="assets/bodies.js"></script>
+  <script defer src="assets/board.js"></script>
+  <script defer src="assets/rush-effects.js"></script>
+  <script defer src="assets/strike-effects.js"></script>
+  <script defer src="assets/effects.js"></script>
+  <script defer src="assets/effect-art.js"></script>
+  <script defer src="assets/effect-meshes.js"></script>
+  <script defer src="assets/pedestal-art.js"></script>
+  <script defer src="assets/scene.js"></script>
+  <script defer src="assets/online.js"></script>
+  <script defer src="assets/sound-engine.js"></script>
+  <script defer src="assets/replay.js"></script>
+  <script defer src="assets/auth.js"></script>
+  <script defer src="assets/game.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="stamp" aria-hidden="true">象</span><span>象棋</span><span class="divider" aria-hidden="true"></span><span class="brand-detail">3D 棋局</span></div>
+      <div class="masthead-actions">
+        <button type="button" id="guide-open" class="text-button" aria-haspopup="dialog">新手指南</button>
+        <label class="sound"><input type="checkbox" id="sound-on" checked><span>声音</span></label>
+        <span id="auth-user" class="auth-user" hidden></span>
+        <button type="button" id="auth-logout" class="text-button" hidden>注销</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="heading">
+      <div><h1>中国象棋</h1><p>同屏对弈、双设备房间对战和 3D 招式演示。</p></div>
+    </div>
+
+    <div class="layout">
+      <section class="scene" aria-label="中国象棋立体棋盘">
+        <canvas id="viewport" tabindex="0" aria-label="棋盘。点击棋子与落点，或用方向键选择交叉点、回车确认。"></canvas>
+        <div class="scene-top">
+          <span class="scene-chip" id="mode-label">本地对局</span>
+          <div class="camera-controls" role="group" aria-label="棋盘视角">
+            <button type="button" id="top-view" aria-label="切换俯视">俯视</button>
+            <button type="button" id="flip-view" aria-label="棋盘换边">换边</button>
+            <button type="button" id="reset-view" aria-label="重置视角">复位</button>
+          </div>
+        </div>
+        <p class="scene-message" id="scene-message" role="status">正在载入棋盘与棋子…</p>
+        <div class="scene-bottom">
+          <div class="camera-controls zoom" role="group" aria-label="缩放棋盘">
+            <button type="button" id="zoom-out" aria-label="缩小">−</button>
+            <button type="button" id="zoom-in" aria-label="放大">+</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="对局、联机和招式演示">
+        <div class="mode-controls" role="group" aria-label="游戏模式">
+          <button type="button" data-mode="game" aria-pressed="true">同屏对战</button>
+          <button type="button" data-mode="online" aria-pressed="false">双人联机</button>
+          <button type="button" data-mode="demo" aria-pressed="false">招式演示</button>
+        </div>
+
+        <section class="turn-card" aria-label="当前局面">
+          <div class="turn-heading">
+            <span class="turn-glyph" aria-hidden="true" id="turn-glyph">帅</span>
+            <div><h2 id="turn-label">红方走棋</h2><p id="turn-detail">第 1 回合</p></div>
+          </div>
+          <p class="position-status" id="game-status" aria-live="polite">选择红方棋子，查看可走落点。</p>
+          <div class="draw-controls" id="draw-controls">
+            <button type="button" id="draw-offer" class="subtle-button">提议和棋</button>
+            <div class="draw-response" id="draw-response" hidden>
+              <button type="button" id="draw-accept">接受</button>
+              <button type="button" id="draw-decline">拒绝</button>
+            </div>
+            <button type="button" id="draw-cancel" class="subtle-button" hidden>撤回和棋请求</button>
+            <button type="button" id="resign-button" class="resign-button" hidden>认输</button>
+            <p id="draw-status" role="status" hidden></p>
+          </div>
+        </section>
+
+        <section class="outcome-panel" id="outcome-panel" aria-live="polite" hidden>
+          <strong id="outcome-title"></strong>
+          <p id="outcome-detail"></p>
+          <div class="outcome-actions">
+            <button type="button" id="outcome-replay">查看复盘</button>
+            <button type="button" id="outcome-rematch">再来一局</button>
+          </div>
+        </section>
+
+        <section class="side-panel network-panel" id="online-panel" aria-label="双人联机房间" hidden>
+          <div id="room-lobby">
+            <h2>双设备对战</h2>
+            <p class="room-help" id="room-help">两台设备连接同一局域网。一人建房并发送邀请，另一人用房号加入。</p>
+            <button class="play-button" type="button" id="room-create">创建房间</button>
+            <form id="room-join-form" class="room-join">
+              <label for="room-code-input">房间码</label>
+              <div class="room-field">
+                <input id="room-code-input" name="room" maxlength="6" minlength="6" pattern="[A-Za-z0-9]{6}" placeholder="输入 6 位房间码" autocomplete="off" spellcheck="false" autocapitalize="characters" required>
+                <button type="submit" id="room-join">加入房间</button>
+              </div>
+            </form>
+          </div>
+          <div id="room-active" hidden>
+            <div class="room-heading">
+              <div><h2>房间码</h2><strong id="room-code" class="room-code"></strong></div>
+              <span id="room-connection" class="room-connection">连接中</span>
+            <button type="button" id="room-reconnect" class="compact-button" hidden>立即重连</button>
+            </div>
+            <div class="room-seats" aria-label="双方座位">
+              <span id="room-red" data-side="red"></span>
+              <span id="room-black" data-side="black"></span>
+            </div>
+            <div class="room-field invite-field">
+              <input id="room-invite" type="text" readonly aria-label="房间邀请链接">
+              <button type="button" id="room-copy">复制邀请</button>
+              <button type="button" id="room-share" hidden>分享</button>
+            </div>
+            <div class="room-actions">
+              <button type="button" id="room-rematch">申请重开</button>
+              <button type="button" id="room-leave">离开房间</button>
+            </div>
+          </div>
+          <p id="room-notice" class="room-notice" role="status" hidden></p>
+        </section>
+
+        <section class="side-panel" id="game-panel" aria-label="对局操作">
+          <div class="game-actions" id="local-actions">
+            <button type="button" id="undo" disabled>悔棋</button>
+            <button type="button" id="restart">重新开局</button>
+          </div>
+          <div class="section-heading"><h2>走棋记录</h2><div class="history-tools"><button type="button" id="replay-enter" class="inline-button" hidden>复盘当前局</button><span id="move-count">0 步</span></div></div>
+          <div class="replay-bar" id="replay-bar" role="group" aria-label="当前局复盘" hidden>
+            <div class="replay-progress"><strong id="replay-position">最新局面</strong><span id="replay-count"></span></div>
+            <div class="replay-buttons">
+              <button type="button" id="replay-first" aria-label="回到开局">开局</button>
+              <button type="button" id="replay-prev" aria-label="上一步">上一步</button>
+              <button type="button" id="replay-next" aria-label="下一步">下一步</button>
+              <button type="button" id="replay-last" aria-label="回到最新一步">末步</button>
+              <button type="button" id="replay-exit">退出复盘</button>
+            </div>
+          </div>
+          <ol class="moves" id="moves"></ol>
+        </section>
+
+        <section class="side-panel" id="demo-panel" aria-label="招式演示" hidden>
+          <h2>选择招式</h2>
+          <div class="demo-options" role="group" aria-label="选择演示局面">
+            <button type="button" data-demo="cannon" aria-pressed="true"><span aria-hidden="true">炮</span>炮轰</button>
+            <button type="button" data-demo="horse" aria-pressed="false"><span aria-hidden="true">马</span>马踏</button>
+            <button type="button" data-demo="chariot" aria-pressed="false"><span aria-hidden="true">車</span>車冲</button>
+            <button type="button" data-demo="elephant" aria-pressed="false"><span aria-hidden="true">象</span>象踩</button>
+            <button type="button" data-demo="pawn" aria-pressed="false"><span aria-hidden="true">兵</span>兵冲砍杀</button>
+            <button type="button" data-demo="advisor" aria-pressed="false"><span aria-hidden="true">仕</span>士／仕护阵</button>
+            <button type="button" data-demo="general" aria-pressed="false"><span aria-hidden="true">帅</span>将帅落印</button>
+            <button type="button" data-demo="blockedHorse" aria-pressed="false"><span aria-hidden="true">马</span>蹩马腿</button>
+          </div>
+          <div class="general-side-controls" id="general-side-controls" role="group" aria-label="选择将帅阵营" hidden>
+            <button type="button" data-general-side="red" aria-pressed="true">红帅</button>
+            <button type="button" data-general-side="black" aria-pressed="false">黑将</button>
+          </div>
+          <p class="demo-desc" id="demo-desc"></p>
+          <button type="button" class="play-button" id="play-demo">播放演示</button>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="guide-popover" id="guide-popover" hidden>
+    <section class="guide-dialog" role="dialog" aria-modal="false" aria-labelledby="guide-title" tabindex="-1">
+      <div class="guide-head"><h2 id="guide-title">三步开始下棋</h2><button type="button" id="guide-close" aria-label="关闭新手指南">×</button></div>
+      <ol>
+        <li><strong>选子并落点</strong><span>点击己方棋子，再点击标记位置；也可用方向键移动光标、回车确认。</span></li>
+        <li><strong>记住三个限制</strong><span>马腿被挡、象眼被塞、炮架不足时不能走；将帅不能照面，被将军时必须先解将。</span></li>
+        <li><strong>和棋、复盘与重开</strong><span>和棋需双方同意；复盘只回看当前局。联机刷新或断网后会自动恢复，也可点“立即重连”。</span></li>
+      </ol>
+      <p class="guide-note">拖动棋盘旋转视角，滚轮或双指缩放；手机上可上下滚动查看对局操作。想直观看规则，可切换到“招式演示”。</p>
+      <div class="guide-actions"><button type="button" id="guide-done">知道了</button></div>
+    </section>
+  </div>
+
+  <div class="intro-veil" id="intro-veil" aria-hidden="true">
+    <div class="intro-emblem">象</div>
+    <div class="intro-title">中国象棋</div>
+    <div class="intro-line"></div>
+    <div class="intro-sub">3D 棋局 · 国风暗金</div>
+  </div>
+  <div class="check-flash" id="check-flash" aria-hidden="true" hidden><span class="check-word">将军</span></div>
+  <div class="finale" id="finale" aria-hidden="true" hidden>
+    <div class="finale-burst"></div>
+    <div class="finale-card">
+      <span class="finale-glyph" id="finale-glyph">勝</span>
+      <strong class="finale-title" id="finale-title"></strong>
+      <span class="finale-sub" id="finale-sub"></span>
+      <span class="finale-hint">点击任意处继续</span>
+    </div>
+  </div>
+</body>
+</html>
